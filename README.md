@@ -2,9 +2,17 @@
 
 在 ROS 2 主機上執行 micro-ROS Agent，讓 STM32 CCU（下位機）透過 USB 序列埠加入 ROS 2。
 
-## 前提
+## 已驗證環境
 
-本 repo 適用環境為 ROS 2 Humble。
+| 項目 | 版本 |
+|---|---|
+| 主機 | 研華 MIC-732（arm64） |
+| BSP | JetPack 6.2（L4T 36.4.3，kernel `5.15.148-tegra`） |
+| container 系統 | Ubuntu 22.04 |
+| container ROS 2 | Humble |
+| 下位機 | STM32 CCU，以 USB 序列埠連接 |
+
+以上是我們實際編譯、執行並確認過 topic 的環境，驗證日期為 2026-12-29。文件內容以這個環境的實測結果為準；其他硬體、BSP、ROS 2 版本或參數組合沒有驗證過，使用前請自行測試。
 
 ## 套件
 
@@ -16,34 +24,15 @@
 
 Micro-XRCE-DDS-Agent 的原始碼已經放在本 repo 裡，編譯時不需要另外下載。
 
-## 在 container 裡使用
+## 執行環境
 
-如果你在 Docker container 裡編譯和執行本 repo，各步驟的執行位置如下：
+以下指令都在 **container 裡**執行。container 的建立和進入方式見 `docker` repo 的 README，進入後會自動 source ROS 2 和 workspace。
 
-| 步驟 | 在哪裡執行 |
-|---|---|
-| 取得原始碼 | 主機。clone 到會掛載進 container 的 workspace，例如 `~/amr_dev/ros2_ws/src` |
-| 安裝相依套件 | container 裡。image 已經裝好相依套件時可以略過 |
-| 編譯、執行 | container 裡 |
-
-需要另一個終端機時，從主機進入同一個 container：
-
-```bash
-docker exec -it <container_name> bash
-```
-
-把 `<container_name>` 換成你的 container 名稱（`docker ps` 可以查到）。container 用 root 執行時，編譯產生的 `build/`、`install/`、`log/` 在主機上會屬於 root，要用 `sudo` 才能刪。
-
-進入後，先 source ROS 2 和 workspace 才能使用 `ros2` 指令；image 已經設定好自動 source 時可以略過：
-
-```bash
-source /opt/ros/humble/setup.bash
-source /path/to/ros2_ws/install/setup.bash
-```
-
-`/path/to/ros2_ws` 請換成 workspace 在 container 裡的實際路徑。
+已經照 `docker` repo 的 README 做到編譯完成時，直接從[執行](#執行)開始。標示「（選做）」的步驟預設收起來，符合說明的情況時才需要展開。
 
 ## 取得原始碼
+
+`~/amr_dev` 是本專案的目錄名稱，由下面的第一個指令建立，裡面的 `ros2_ws` 是 ROS 2 workspace。本文件的原始碼、編譯、設定檔和 container 掛載路徑都以這個目錄為基準；要用別的名稱或位置時，這些路徑都要一起改。
 
 ```bash
 mkdir -p ~/amr_dev/ros2_ws/src
@@ -51,23 +40,34 @@ cd ~/amr_dev/ros2_ws/src
 git clone -b main https://github.com/adata-ai/micro_ros.git
 ```
 
-## 安裝相依套件（選做）
+## 安裝相依套件
 
-環境裡已經裝好相依套件時（例如 container 的 image 已經裝好）可以略過。否則用 rosdep 安裝：
+`docker` repo 的 image 已經裝好相依套件，**不用再做**。編譯時出現缺少套件的錯誤才需要。
+
+<details>
+<summary>（選做）展開安裝步驟</summary>
+
+用 rosdep 安裝，需要連網：
 
 ```bash
 cd ~/amr_dev/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
+sudo apt-get update
+rosdep update
+rosdep install --from-paths src/micro_ros --ignore-src -r -y
 ```
+
+</details>
 
 ## 編譯
 
 ```bash
 cd ~/amr_dev/ros2_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-up-to micro_ros_agent
+colcon build --symlink-install
 source install/setup.bash
 ```
+
+這會編譯 workspace 裡的所有套件。最後的 `Summary` 沒有 `failed` 或 `aborted` 就是成功；出現 `packages had stderr output` 是編譯警告，不影響使用。
 
 ## 執行
 
@@ -85,25 +85,7 @@ source install/setup.bash
 
    同一個序列埠一次只能被一個程式開啟。Agent 回報開不了裝置時，先關掉其他正在使用它的程式（例如另一個 Agent），再重試。
 
-3. 開另一個終端機，設定和 CCU 相同的 ROS domain，確認 CCU 的 topic 有出現：
-
-   ```bash
-   export ROS_DOMAIN_ID=99
-   ros2 topic list
-   ```
-
-### CCU 的 ROS domain
-
-CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agent 這邊的 `ROS_DOMAIN_ID` 影響。目前確認過的車是 **99**。
-
-- 要和 CCU 溝通的每個終端機，都要先執行 `export ROS_DOMAIN_ID=99`，否則 Agent 顯示連線成功，`ros2 topic list` 卻看不到 CCU 的 topic。
-- LiDAR、相機等其他節點也要用同一個 domain，才能和 CCU 的 topic 一起使用。
-- 使用 container 時，可以在 `docker run` 加上 `-e ROS_DOMAIN_ID=99`，之後用 `docker exec` 開的終端機會沿用。
-- 設成 99 仍看不到時，請確認該車 CCU 韌體使用的 domain。
-
-### 預期結果
-
-CCU 連上時，Agent 會在幾秒內印出 `session established`，接著是一串 `topic created`、`publisher created`、`subscriber created`（節錄）：
+CCU 連上時，**這個終端機**會在幾秒內印出 `session established`，接著是一串 `topic created`、`publisher created`、`subscriber created`（節錄）：
 
 > **輸出範例（不用輸入）**
 >
@@ -117,7 +99,15 @@ CCU 連上時，Agent 會在幾秒內印出 `session established`，接著是一
 > [1798430621.147808] info     | ProxyClient.cpp    | create_publisher         | publisher created      | client_key: 0x68A20737, publisher_id: 0x000(3), participant_id: 0x000(1)
 > ```
 
-`ros2 topic list` 會出現 CCU 的 topic，其中使用 ROS 2 標準訊息、可以直接讀取的有：
+### 確認 topic
+
+看到 `session established` 之後，Agent 保持執行，**開另一個終端機**：
+
+```bash
+ros2 topic list
+```
+
+會出現 CCU 的 topic，其中使用 ROS 2 標準訊息、可以直接讀取的有：
 
 | Topic | 內容 | 實測頻率 |
 |---|---|---|
@@ -173,3 +163,31 @@ ros2 topic echo /battery_state --once
 `/cmd_vel` 是 CCU 訂閱的速度指令，**對它發送指令時車子會移動**。
 
 清單裡也有 CCU 專屬的 topic。環境裡沒有它們的訊息定義時，`ros2 topic echo` 會回報找不到訊息類型，這不影響其他 topic。
+
+### CCU 的 ROS domain
+
+CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agent 這邊的 `ROS_DOMAIN_ID` 影響。目前確認過的車是 **99**。
+
+- `docker` repo 的 container 已經設成 99，不用再設定。
+- LiDAR、相機等其他節點也要用同一個 domain，才能和 CCU 的 topic 一起使用。
+- Agent 顯示連線成功，`ros2 topic list` 卻看不到 CCU 的 topic 時，請確認該車 CCU 韌體使用的 domain，再於每個終端機用 `export ROS_DOMAIN_ID=<id>` 換成那個值。
+
+## 疑難排解
+
+| 症狀 | 處理方式 |
+|---|---|
+| 有 `session established`，卻沒有 `/odom` | `ROS_DOMAIN_ID` 和 CCU 不同，見上面的「CCU 的 ROS domain」 |
+| 一直沒有 `session established` | 確認 CCU 有上電，並重新插拔 USB 或重新上電 |
+| 找不到 `/dev/ttyACM0` | 重新插拔後編號可能改變。用 `ls /dev/ttyACM*` 查看，並把 `--dev` 換成實際的名稱 |
+| Agent 開不了序列埠 | 可能是之前沒按 Ctrl-C 就關掉視窗，Agent 還在執行，或有其他 container 正在使用。先停掉它們，也可以在主機上執行 `docker restart <container_name>` 清掉殘留的程式 |
+
+## 已知限制
+
+- 只驗證過序列埠（`serial`）連線，沒有驗證 UDP 等其他連線方式。
+- 同一個序列埠一次只能由一個 Agent 使用。
+
+## 授權
+
+`micro_ros_agent`、`micro_ros_msgs`、`micro_xrce_dds_agent_vendor` 和 `Micro-XRCE-DDS-Agent` 皆為 Apache License 2.0，授權條款見 [micro-ROS-Agent/LICENSE](micro-ROS-Agent/LICENSE) 和 [Micro-XRCE-DDS-Agent/LICENSE](Micro-XRCE-DDS-Agent/LICENSE)。
+
+本軟體依授權條款以「現狀」提供，不附帶任何擔保。用在實際的機器人上之前，請自行評估並測試安全性。
