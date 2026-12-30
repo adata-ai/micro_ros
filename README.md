@@ -198,9 +198,17 @@ ros2 topic echo /info_lc_status --once
 | `/cmd_lc_led_ctrl` | `CmdLedCtrl` | CCU 訂閱 |
 | `/cmd_lc_setting` | `CmdIpcSetting` | CCU 訂閱 |
 
-- 每個欄位的用途見上面的 PDF。PDF 的套件名、`InfoDevAlarm` 的 `imu_failed` 和 `motor_error`，以及 `CmdLedCtrl` 的 `period_on` 和 `period_off` 和實際不同，請以本 repo 的 `.msg` 為準。
+- 直接使用這個套件就好，不用自己建立。每個欄位的用途見上面的 PDF，名稱和型別以本 repo 的 `.msg` 為準。
+- `CmdSysCtrl` 的 `module_pwr`、`auto_recharge`、`check_soc`、`odom_reset`、`immed_stop` 填 `1` 是開或執行，`0` 是關。`InfoDevStatus` 的 `auto_recharge` 開啟時會回報 `2`，請用「不是 0」判斷。
 - 不要修改 `.msg` 的名稱、欄位順序或型別，否則會收不到資料，或讀到錯的值。
 - `/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
+- workspace 裡已經有另一個 `lower_computer_ccu_msgs` 時，編譯會出現 `Duplicate package names not supported`。在本 repo 的這一份放一個 `COLCON_IGNORE`，colcon 就會略過它，改用另一份：
+
+  ```bash
+  touch ~/amr_dev/ros2_ws/src/micro_ros/lower_computer_ccu_msgs/COLCON_IGNORE
+  ```
+
+  要改回使用本 repo 的這一份時，把 `COLCON_IGNORE` 刪掉。
 
 ### CCU 的 ROS domain
 
