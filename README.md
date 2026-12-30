@@ -26,7 +26,11 @@ Micro-XRCE-DDS-Agent 的原始碼已經放在本 repo 裡，編譯時不需要�
 
 ## 執行環境
 
-以下指令都在 **container 裡**執行。container 的建立和進入方式見 `docker` repo 的 README，進入後會自動 source ROS 2 和 workspace。
+以下指令都在 **container 裡**執行。container 的建立和進入方式見 [amr_dev_docker](https://github.com/adata-ai/amr_dev_docker) 的 README（本文件稱為 `docker` repo），進入後會自動 source ROS 2 和 workspace。clone 時請把資料夾改名成 `docker`：
+
+```bash
+git clone -b main https://github.com/adata-ai/amr_dev_docker.git ~/amr_dev/docker
+```
 
 已經照 `docker` repo 的 README 做到編譯完成時，直接從[執行](#執行)開始。標示「（選做）」的步驟預設收起來，符合說明的情況時才需要展開。
 
@@ -162,7 +166,7 @@ ros2 topic echo /battery_state --once
 
 `/cmd_vel` 是 CCU 訂閱的速度指令，**對它發送指令時車子會移動**。
 
-清單裡也有 CCU 專屬的 topic（`/info_lc_*`、`/cmd_lc_*`），訊息的欄位定義和用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)。本 repo 不提供對應的 msg 套件，環境裡沒有這些訊息類型時，`ros2 topic echo` 會回報找不到訊息類型，這不影響其他 topic。
+清單裡也有 CCU 專屬的 topic（`/info_lc_*`、`/cmd_lc_*`），訊息的欄位定義和用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)。
 
 ### CCU 的 ROS domain
 
