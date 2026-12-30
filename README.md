@@ -167,48 +167,21 @@ ros2 topic echo /battery_state --once
 
 `/cmd_vel` 是 CCU 訂閱的速度指令，**對它發送指令時車子會移動**。
 
-清單裡也有 CCU 專屬的 topic（`/info_lc_*`、`/cmd_lc_*`），訊息的欄位定義和用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)。
+清單裡也有 CCU 專屬的 topic（`/info_lc_*`、`/cmd_lc_*`），用法見下一節。
 
 ### CCU 自訂訊息
 
-`/info_lc_*` 和 `/cmd_lc_*` 使用本 repo 的 `lower_computer_ccu_msgs`，和其他套件一起編譯，不用另外安裝。例如讀取 CCU 的狀態：
+`/info_lc_*` 和 `/cmd_lc_*` 直接使用本 repo 的 `lower_computer_ccu_msgs`，和其他套件一起編譯，不用自己建立。每個欄位的用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)，名稱和型別以本 repo 的 `.msg` 為準。
+
+例如讀取 CCU 的狀態：
 
 ```bash
 ros2 topic echo /info_lc_status --once
 ```
 
-> **輸出範例（不用輸入）**
->
-> ```text
-> charge_mode: 0
-> module_pwr: 0
-> dot: 15
-> dit: 128
-> auto_recharge: 2
-> check_soc: 1
-> ---
-> ```
-
-| Topic | 訊息 | 方向 |
-|---|---|---|
-| `/info_lc_alarm` | `InfoDevAlarm` | CCU 發布 |
-| `/info_lc_status` | `InfoDevStatus` | CCU 發布 |
-| `/info_lc_setup` | `InfoDevSetup` | CCU 發布 |
-| `/cmd_lc_sys_ctrl` | `CmdSysCtrl` | CCU 訂閱 |
-| `/cmd_lc_led_ctrl` | `CmdLedCtrl` | CCU 訂閱 |
-| `/cmd_lc_setting` | `CmdIpcSetting` | CCU 訂閱 |
-
-- 直接使用這個套件就好，不用自己建立。每個欄位的用途見上面的 PDF，名稱和型別以本 repo 的 `.msg` 為準。
-- `CmdSysCtrl` 的 `module_pwr`、`auto_recharge`、`check_soc`、`odom_reset`、`immed_stop` 填 `1` 是開或執行，`0` 是關。`InfoDevStatus` 的 `auto_recharge` 開啟時會回報 `2`，和填 `1` 的意思相同：CCU 直接回報內部設定旗標的 bit 1，不是另一種模式。請用「不是 0」判斷是否開啟。
-- 不要修改 `.msg` 的名稱、欄位順序或型別，否則會收不到資料，或讀到錯的值。
+- 開關類的欄位填 `1` 是開，`0` 是關。`/info_lc_status` 的 `auto_recharge` 開啟時會回報 `2`，也是開的意思。
 - `/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
-- workspace 裡已經有另一個 `lower_computer_ccu_msgs` 時，編譯會出現 `Duplicate package names not supported`。在本 repo 的這一份放一個 `COLCON_IGNORE`，colcon 就會略過它，改用另一份：
-
-  ```bash
-  touch ~/amr_dev/ros2_ws/src/micro_ros/lower_computer_ccu_msgs/COLCON_IGNORE
-  ```
-
-  要改回使用本 repo 的這一份時，把 `COLCON_IGNORE` 刪掉。
+- 編譯出現 `Duplicate package names not supported`，代表 workspace 裡已經有另一個 `lower_computer_ccu_msgs`。在本 repo 的 `lower_computer_ccu_msgs/` 裡放一個名為 `COLCON_IGNORE` 的空檔案，就會改用另一份。
 
 ### CCU 的 ROS domain
 
