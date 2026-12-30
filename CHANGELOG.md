@@ -1,8 +1,28 @@
-## [Unreleased]
+## v1.1.0 — 2026-12-30
+
+**Type: feature**
+
+CCU topics `/info_lc_*` and `/cmd_lc_*` can now be read and sent after a normal build, because the repository ships their message package.
+
+- **Version:** 1.0.0 → 1.1.0 (MINOR). Existing interfaces are unchanged. All four packages share this version.
+- **Verified on the robot:** AMR50 nurse, 2026-12-30, `/info_lc_status` and `/info_lc_alarm` read. **Built only, not sent:** `/cmd_lc_*`.
+- **Deploy:** a workspace that already has a package named `lower_computer_ccu_msgs` needs a `COLCON_IGNORE` file in this copy.
+
+Changes:
 
 - Add `lower_computer_ccu_msgs`, the messages for the CCU topics `/info_lc_*` and
   `/cmd_lc_*`.
 - Add the CCU ROS Protocol V1.2 document under `docs/`.
+
+**類型：功能**
+
+一般編譯後就能讀取和發送 CCU 的 `/info_lc_*`、`/cmd_lc_*`，因為本 repo 已附上它們的訊息套件。
+
+- **版號：**1.0.0 → 1.1.0（MINOR），原有介面不變，四個套件使用同一個版號。
+- **上車驗證：**AMR50 nurse，2026-12-30，讀取過 `/info_lc_status` 和 `/info_lc_alarm`。**只確認編譯，沒有發送：**`/cmd_lc_*`。
+- **部署：**workspace 裡已有同名的 `lower_computer_ccu_msgs` 時，要在本 repo 這一份放 `COLCON_IGNORE`。
+
+變更：
 
 - 新增 `lower_computer_ccu_msgs`，提供 CCU topic `/info_lc_*`、`/cmd_lc_*` 的訊息。
 - 在 `docs/` 新增 CCU ROS Protocol V1.2 文件。
