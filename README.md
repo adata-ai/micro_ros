@@ -20,6 +20,7 @@
 |---|---|
 | `micro_ros_agent` | Agent 執行檔（`ros2 run micro_ros_agent micro_ros_agent ...`） |
 | `micro_ros_msgs` | Agent 的 graph manager 用來把 ROS 2 的節點與 topic 資訊傳給 micro-ROS 端的訊息 |
+| `lower_computer_ccu_msgs` | CCU 自訂 topic（`/info_lc_*`、`/cmd_lc_*`）的訊息 |
 | `micro_xrce_dds_agent_vendor` | 編譯 `Micro-XRCE-DDS-Agent/` 裡附帶的 Micro-XRCE-DDS-Agent 原始碼 |
 
 Micro-XRCE-DDS-Agent 的原始碼已經放在本 repo 裡，編譯時不需要另外下載。
@@ -170,97 +171,9 @@ ros2 topic echo /battery_state --once
 
 ### CCU 自訂訊息
 
-讀 `/info_lc_*` 時如果出現下面的錯誤，是因為 workspace 裡沒有這些訊息的套件，要自己建立：
-
-```text
-The message type 'lower_computer_ccu_msgs/msg/InfoDevStatus' is invalid
-```
-
-套件名、訊息名、欄位的順序和型別都必須和 CCU 一致。名稱不同會收不到資料；欄位不同不一定會報錯，但讀到的值會是錯的。
-
-PDF 裡的名稱是舊的寫法，請用下表右欄的名稱：
-
-| Topic | PDF 的名稱 | 實際的型別 |
-|---|---|---|
-| `/info_lc_alarm` | `lower_computer_ccu/info_dev_alarm` | `lower_computer_ccu_msgs/msg/InfoDevAlarm` |
-| `/info_lc_status` | `lower_computer_ccu/info_dev_status` | `lower_computer_ccu_msgs/msg/InfoDevStatus` |
-| `/info_lc_setup` | `lower_computer_ccu/info_dev_setup` | `lower_computer_ccu_msgs/msg/InfoDevSetup` |
-| `/cmd_lc_sys_ctrl` | `lower_computer_ccu/cmd_sys_ctrl` | `lower_computer_ccu_msgs/msg/CmdSysCtrl` |
-| `/cmd_lc_led_ctrl` | `lower_computer_ccu/cmd_led_ctrl` | `lower_computer_ccu_msgs/msg/CmdLedCtrl` |
-| `/cmd_lc_setting` | `lower_computer_ccu/cmd_ipc_setting` | `lower_computer_ccu_msgs/msg/CmdIpcSetting` |
-
-欄位照 PDF 的順序寫，但下面三處以本表為準：
-
-| 訊息 | PDF | 實際 |
-|---|---|---|
-| `InfoDevAlarm` | 沒有列 `imu_failed` | `sorna_failed` 後面多一個 `uint8 imu_failed` |
-| `InfoDevAlarm` | `motor_error` 是 `uint8` | `uint16[2] motor_error` |
-| `CmdLedCtrl` | `period_on`、`period_off` 是單一數值 | `uint16[4] period_on`、`uint16[4] period_off`，四條燈各一個值 |
-
-以下範例建立 `InfoDevStatus` 和 `InfoDevAlarm` 兩個訊息，可以整段貼上執行：
+`/info_lc_*` 和 `/cmd_lc_*` 使用本 repo 的 `lower_computer_ccu_msgs`，和其他套件一起編譯，不用另外安裝。例如讀取 CCU 的狀態：
 
 ```bash
-mkdir -p ~/amr_dev/ros2_ws/src/lower_computer_ccu_msgs/msg
-cd ~/amr_dev/ros2_ws/src/lower_computer_ccu_msgs
-
-cat > package.xml <<'EOF'
-<?xml version="1.0"?>
-<package format="3">
-  <name>lower_computer_ccu_msgs</name>
-  <version>0.0.1</version>
-  <description>CCU messages</description>
-  <maintainer email="you@example.com">you</maintainer>
-  <license>Apache-2.0</license>
-  <buildtool_depend>ament_cmake</buildtool_depend>
-  <build_depend>rosidl_default_generators</build_depend>
-  <exec_depend>rosidl_default_runtime</exec_depend>
-  <member_of_group>rosidl_interface_packages</member_of_group>
-  <export><build_type>ament_cmake</build_type></export>
-</package>
-EOF
-
-cat > CMakeLists.txt <<'EOF'
-cmake_minimum_required(VERSION 3.8)
-project(lower_computer_ccu_msgs)
-find_package(ament_cmake REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "msg/InfoDevStatus.msg"
-  "msg/InfoDevAlarm.msg"
-)
-ament_package()
-EOF
-
-cat > msg/InfoDevStatus.msg <<'EOF'
-uint8 charge_mode
-uint8 module_pwr
-uint8 dot
-uint8 dit
-uint8 auto_recharge
-uint8 check_soc
-EOF
-
-cat > msg/InfoDevAlarm.msg <<'EOF'
-uint8 emergency
-uint8 break_release
-uint8 bumper
-uint8 high_temp
-uint8 low_battery
-uint8 sorna_failed
-uint8 imu_failed
-uint8 motor_drv_failed
-uint8 motor_comm_failed
-uint8 bms_comm_failed
-uint16[2] motor_error
-EOF
-```
-
-編譯後讀取：
-
-```bash
-cd ~/amr_dev/ros2_ws
-colcon build --symlink-install --packages-select lower_computer_ccu_msgs
-source install/setup.bash
 ros2 topic echo /info_lc_status --once
 ```
 
@@ -276,7 +189,18 @@ ros2 topic echo /info_lc_status --once
 > ---
 > ```
 
-其他訊息用同樣的方式加進 `msg/`，並列在 `CMakeLists.txt` 的 `rosidl_generate_interfaces` 裡。`/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
+| Topic | 訊息 | 方向 |
+|---|---|---|
+| `/info_lc_alarm` | `InfoDevAlarm` | CCU 發布 |
+| `/info_lc_status` | `InfoDevStatus` | CCU 發布 |
+| `/info_lc_setup` | `InfoDevSetup` | CCU 發布 |
+| `/cmd_lc_sys_ctrl` | `CmdSysCtrl` | CCU 訂閱 |
+| `/cmd_lc_led_ctrl` | `CmdLedCtrl` | CCU 訂閱 |
+| `/cmd_lc_setting` | `CmdIpcSetting` | CCU 訂閱 |
+
+- 每個欄位的用途見上面的 PDF。PDF 的套件名、`InfoDevAlarm` 的 `imu_failed` 和 `motor_error`，以及 `CmdLedCtrl` 的 `period_on` 和 `period_off` 和實際不同，請以本 repo 的 `.msg` 為準。
+- 不要修改 `.msg` 的名稱、欄位順序或型別，否則會收不到資料，或讀到錯的值。
+- `/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
 
 ### CCU 的 ROS domain
 
@@ -292,6 +216,7 @@ CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agen
 |---|---|
 | 有 `session established`，卻沒有 `/odom` | `ROS_DOMAIN_ID` 和 CCU 不同，見上面的「CCU 的 ROS domain」 |
 | 一直沒有 `session established` | 確認 CCU 有上電，並重新插拔 USB 或重新上電 |
+| 讀 `/info_lc_*` 時出現 `The message type ... is invalid` | 終端機沒有載入 `lower_computer_ccu_msgs`。確認已經編譯，並在該終端機執行 `source ~/amr_dev/ros2_ws/install/setup.bash` |
 | 找不到 `/dev/ttyACM0` | 重新插拔後編號可能改變。用 `ls /dev/ttyACM*` 查看，並把 `--dev` 換成實際的名稱 |
 | Agent 開不了序列埠 | 可能是之前沒按 Ctrl-C 就關掉視窗，Agent 還在執行，或有其他 container 正在使用。先停掉它們，也可以在主機上執行 `docker restart <container_name>` 清掉殘留的程式 |
 
@@ -303,6 +228,8 @@ CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agen
 ## 授權
 
 `micro_ros_agent`、`micro_ros_msgs`、`micro_xrce_dds_agent_vendor` 和 `Micro-XRCE-DDS-Agent` 皆為 Apache License 2.0，授權條款見 [micro-ROS-Agent/LICENSE](micro-ROS-Agent/LICENSE) 和 [Micro-XRCE-DDS-Agent/LICENSE](Micro-XRCE-DDS-Agent/LICENSE)。
+
+`lower_computer_ccu_msgs`：Copyright 2026 ADATA AI，Apache License 2.0，條款見 [lower_computer_ccu_msgs/LICENSE](lower_computer_ccu_msgs/LICENSE)。
 
 `docs/CCU_ROS_Protocol_V1.2.pdf` 的著作權屬於威剛科技股份有限公司，不適用上述授權。
 

@@ -1,3 +1,12 @@
+## [Unreleased]
+
+- Add `lower_computer_ccu_msgs`, the messages for the CCU topics `/info_lc_*` and
+  `/cmd_lc_*`.
+- Add the CCU ROS Protocol V1.2 document under `docs/`.
+
+- 新增 `lower_computer_ccu_msgs`，提供 CCU topic `/info_lc_*`、`/cmd_lc_*` 的訊息。
+- 在 `docs/` 新增 CCU ROS Protocol V1.2 文件。
+
 ## v1.0.0 — 2026-10-06
 
 | | |
