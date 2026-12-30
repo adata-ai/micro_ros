@@ -199,7 +199,7 @@ ros2 topic echo /info_lc_status --once
 | `/cmd_lc_setting` | `CmdIpcSetting` | CCU 訂閱 |
 
 - 直接使用這個套件就好，不用自己建立。每個欄位的用途見上面的 PDF，名稱和型別以本 repo 的 `.msg` 為準。
-- `CmdSysCtrl` 的 `module_pwr`、`auto_recharge`、`check_soc`、`odom_reset`、`immed_stop` 填 `1` 是開或執行，`0` 是關。`InfoDevStatus` 的 `auto_recharge` 開啟時會回報 `2`，請用「不是 0」判斷。
+- `CmdSysCtrl` 的 `module_pwr`、`auto_recharge`、`check_soc`、`odom_reset`、`immed_stop` 填 `1` 是開或執行，`0` 是關。`InfoDevStatus` 的 `auto_recharge` 開啟時會回報 `2`，和填 `1` 的意思相同：CCU 直接回報內部設定旗標的 bit 1，不是另一種模式。請用「不是 0」判斷是否開啟。
 - 不要修改 `.msg` 的名稱、欄位順序或型別，否則會收不到資料，或讀到錯的值。
 - `/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
 - workspace 裡已經有另一個 `lower_computer_ccu_msgs` 時，編譯會出現 `Duplicate package names not supported`。在本 repo 的這一份放一個 `COLCON_IGNORE`，colcon 就會略過它，改用另一份：
