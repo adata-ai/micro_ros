@@ -162,7 +162,7 @@ ros2 topic echo /battery_state --once
 
 `/cmd_vel` 是 CCU 訂閱的速度指令，**對它發送指令時車子會移動**。
 
-清單裡也有 CCU 專屬的 topic。環境裡沒有它們的訊息定義時，`ros2 topic echo` 會回報找不到訊息類型，這不影響其他 topic。
+清單裡也有 CCU 專屬的 topic（`/info_lc_*`、`/cmd_lc_*`），訊息的欄位定義和用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)。本 repo 不提供對應的 msg 套件，環境裡沒有這些訊息類型時，`ros2 topic echo` 會回報找不到訊息類型，這不影響其他 topic。
 
 ### CCU 的 ROS domain
 
@@ -189,5 +189,7 @@ CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agen
 ## 授權
 
 `micro_ros_agent`、`micro_ros_msgs`、`micro_xrce_dds_agent_vendor` 和 `Micro-XRCE-DDS-Agent` 皆為 Apache License 2.0，授權條款見 [micro-ROS-Agent/LICENSE](micro-ROS-Agent/LICENSE) 和 [Micro-XRCE-DDS-Agent/LICENSE](Micro-XRCE-DDS-Agent/LICENSE)。
+
+`docs/CCU_ROS_Protocol_V1.2.pdf` 的著作權屬於威剛科技股份有限公司，不適用上述授權。
 
 本軟體依授權條款以「現狀」提供，不附帶任何擔保。用在實際的機器人上之前，請自行評估並測試安全性。
