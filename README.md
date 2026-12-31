@@ -171,7 +171,7 @@ ros2 topic echo /battery_state --once
 
 ### CCU 自訂訊息
 
-`/info_lc_*` 和 `/cmd_lc_*` 直接使用本 repo 的 `lower_computer_ccu_msgs`，和其他套件一起編譯，不用自己建立。每個欄位的用途見 [CCU ROS Protocol V1.2](docs/CCU_ROS_Protocol_V1.2.pdf)，名稱和型別以本 repo 的 `.msg` 為準。
+`/info_lc_*` 和 `/cmd_lc_*` 直接使用本 repo 的 `lower_computer_ccu_msgs`，和其他套件一起編譯，不用自己建立。欄位的名稱和型別見該套件的 `msg/`。每個欄位的說明文件正在更新，完成後會再提供。
 
 例如讀取 CCU 的狀態：
 
@@ -180,7 +180,7 @@ ros2 topic echo /info_lc_status --once
 ```
 
 - 開關類的欄位填 `1` 是開，`0` 是關。`/info_lc_status` 的 `auto_recharge` 開啟時會回報 `2`，也是開的意思。
-- `/cmd_lc_*` 會改變車子的狀態，發送前請先看 PDF 的說明。
+- `/cmd_lc_*` 會改變車子的狀態。說明文件提供之前，請先不要發送。
 - 編譯出現 `Duplicate package names not supported`，代表 workspace 裡已經有另一個 `lower_computer_ccu_msgs`。在本 repo 的 `lower_computer_ccu_msgs/` 裡放一個名為 `COLCON_IGNORE` 的空檔案，就會改用另一份。
 
 ### CCU 的 ROS domain
@@ -211,7 +211,5 @@ CCU 的 topic 會出現在哪個 ROS domain，由 CCU 韌體決定，不受 Agen
 `micro_ros_agent`、`micro_ros_msgs`、`micro_xrce_dds_agent_vendor` 和 `Micro-XRCE-DDS-Agent` 皆為 Apache License 2.0，授權條款見 [micro-ROS-Agent/LICENSE](micro-ROS-Agent/LICENSE) 和 [Micro-XRCE-DDS-Agent/LICENSE](Micro-XRCE-DDS-Agent/LICENSE)。
 
 `lower_computer_ccu_msgs`：Copyright 2026 ADATA AI，Apache License 2.0，條款見 [lower_computer_ccu_msgs/LICENSE](lower_computer_ccu_msgs/LICENSE)。
-
-`docs/CCU_ROS_Protocol_V1.2.pdf` 的著作權屬於威剛科技股份有限公司，不適用上述授權。
 
 本軟體依授權條款以「現狀」提供，不附帶任何擔保。用在實際的機器人上之前，請自行評估並測試安全性。
