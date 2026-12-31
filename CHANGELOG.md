@@ -1,3 +1,21 @@
+## [v1.1.1] - 2026-12-31
+
+**Type: hotfix (documentation)**
+
+The CCU ROS Protocol V1.2 PDF is removed until an updated version is ready for public release. Building and running are unchanged.
+
+- **Version:** 1.1.0 → 1.1.1 (PATCH). Messages and topics are unchanged; `lower_computer_ccu_msgs` stays in the repository.
+- **Not run on a robot:** only documents and version numbers change.
+- **Deploy:** do not send `/cmd_lc_*` until the updated document is available.
+
+**類型：緊急修正（文件）**
+
+先移除 CCU ROS Protocol V1.2 PDF，等可以公開的更新版完成後再提供。編譯和執行方式不變。
+
+- **版號：**1.1.0 → 1.1.1（PATCH）。訊息和 topic 不變，`lower_computer_ccu_msgs` 保留在本 repo。
+- **沒有上車執行：**只改文件和版號。
+- **部署：**更新的文件提供之前，請先不要發送 `/cmd_lc_*`。
+
 ## v1.1.0 — 2026-12-30
 
 **Type: feature**
